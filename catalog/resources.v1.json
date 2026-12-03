@@ -1558,6 +1558,53 @@
     {
       "corrections": [],
       "dates": {
+        "createdAt": "2026-12-03"
+      },
+      "editorialStatus": "published",
+      "evidenceStatus": "unreviewed",
+      "id": "awesome-nba-data:source:r-2a96c160020fe290",
+      "kind": "source",
+      "legacyIds": [],
+      "limitations": [
+        "Catalog inclusion is curation, not endorsement, permission, maintenance proof, or model fitness proof.",
+        "This record does not establish a dataset vintage, retrieval snapshot, license grant, or current availability."
+      ],
+      "projectId": "awesome-nba-data",
+      "provenance": {
+        "methodIds": [],
+        "sourceIds": []
+      },
+      "relationships": [],
+      "schemaVersion": "1.1",
+      "semantics": {
+        "domains": [
+          "sports"
+        ],
+        "entities": [],
+        "tags": [
+          "catalog-resource"
+        ],
+        "topics": [
+          "apis-open-data"
+        ]
+      },
+      "source": {
+        "accessStatus": "unknown",
+        "authorityRole": "unknown",
+        "canonicalUrl": "https://github.com/nightlydata-official/nba-analytics-open-data",
+        "license": "Resource-specific terms apply; catalog inclusion grants no license.",
+        "methodologyWarnings": [
+          "Review the publisher methodology, access conditions, license, retrieval date, review date, and as-of meaning before use."
+        ],
+        "publisher": "Hoops Nightly NBA analytics open data"
+      },
+      "summary": "Weekly CSV tables of derived NBA analytics (player on-off splits, estimated injury impact, defense against each position, rest-and-travel effects, season simulations, margin distributions, milestones) with a `datapackage.json` data dictionary; CC BY 4.0, mirrored on Hugging Face and Kaggle and archived monthly on Zenodo with a DOI; values are model outputs and aggregates from the publisher, not official NBA statistics, and each weekly refresh replaces the previous tables rather than keeping point-in-time snapshots in the repository.",
+      "title": "Hoops Nightly NBA analytics open data",
+      "visibility": "public"
+    },
+    {
+      "corrections": [],
+      "dates": {
         "createdAt": "2026-08-30"
       },
       "editorialStatus": "published",
