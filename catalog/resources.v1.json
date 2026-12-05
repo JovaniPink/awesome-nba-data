@@ -799,7 +799,7 @@
         ],
         "publisher": "Steezanomics NBA defense vs position"
       },
-      "summary": "Public tables of box-score allowances to PG, SG, SF, PF and C per game, with games counted, through-dates, season and last-10/20/30 views; each player is placed at one publisher-assigned current position across the history, G/F-only and departed players count under All only, so historical position coverage is incomplete, and averages exclude games without a player at the position. The page also shows upcoming player-prop lines. Web reference only: credited quotation of published figures is permitted, with no API, download, bulk-extraction or redistribution grant.",
+      "summary": "Public tables of box-score allowances to PG, SG, SF, PF and C per game, with games counted, through-dates, season and last-10/20/30 views; each game counts a player at his position on his club's ESPN depth chart for that game's date (the first chart on file for earlier games; his current position where no chart lists him), G/F-only players and players absent from current rosters count under All only, so historical position coverage is incomplete, and averages exclude games without a player at the position. The page also shows upcoming player-prop lines. Web reference only: credited quotation of published figures is permitted, with no API, download, bulk-extraction or redistribution grant.",
       "title": "Steezanomics NBA defense vs position",
       "visibility": "public"
     },
