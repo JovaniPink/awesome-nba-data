@@ -1605,6 +1605,53 @@
     {
       "corrections": [],
       "dates": {
+        "createdAt": "2026-12-04"
+      },
+      "editorialStatus": "published",
+      "evidenceStatus": "unreviewed",
+      "id": "awesome-nba-data:source:r-eb8dd8c95cad5bee",
+      "kind": "source",
+      "legacyIds": [],
+      "limitations": [
+        "Catalog inclusion is curation, not endorsement, permission, maintenance proof, or model fitness proof.",
+        "This record does not establish a dataset vintage, retrieval snapshot, license grant, or current availability."
+      ],
+      "projectId": "awesome-nba-data",
+      "provenance": {
+        "methodIds": [],
+        "sourceIds": []
+      },
+      "relationships": [],
+      "schemaVersion": "1.1",
+      "semantics": {
+        "domains": [
+          "sports"
+        ],
+        "entities": [],
+        "tags": [
+          "catalog-resource"
+        ],
+        "topics": [
+          "apis-open-data"
+        ]
+      },
+      "source": {
+        "accessStatus": "unknown",
+        "authorityRole": "unknown",
+        "canonicalUrl": "https://parlay-api.com/v1/try/basketball_nba/odds",
+        "license": "Resource-specific terms apply; catalog inclusion grants no license.",
+        "methodologyWarnings": [
+          "Review the publisher methodology, access conditions, license, retrieval date, review date, and as-of meaning before use."
+        ],
+        "publisher": "ParlayAPI NBA moneyline sample"
+      },
+      "summary": "Keyless JSON for comparing bookmaker moneyline prices and available market update times across up to five NBA events, with coverage varying by fixture and a separate signed agreement required for public display or redistribution.",
+      "title": "ParlayAPI NBA moneyline sample",
+      "visibility": "public"
+    },
+    {
+      "corrections": [],
+      "dates": {
         "createdAt": "2026-09-03"
       },
       "editorialStatus": "published",
