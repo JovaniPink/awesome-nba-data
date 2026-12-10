@@ -759,6 +759,100 @@
     {
       "corrections": [],
       "dates": {
+        "createdAt": "2026-11-25"
+      },
+      "editorialStatus": "published",
+      "evidenceStatus": "unreviewed",
+      "id": "awesome-nba-data:source:r-d18a565de4b6152b",
+      "kind": "source",
+      "legacyIds": [],
+      "limitations": [
+        "Catalog inclusion is curation, not endorsement, permission, maintenance proof, or model fitness proof.",
+        "This record does not establish a dataset vintage, retrieval snapshot, license grant, or current availability."
+      ],
+      "projectId": "awesome-nba-data",
+      "provenance": {
+        "methodIds": [],
+        "sourceIds": []
+      },
+      "relationships": [],
+      "schemaVersion": "1.1",
+      "semantics": {
+        "domains": [
+          "sports"
+        ],
+        "entities": [],
+        "tags": [
+          "catalog-resource"
+        ],
+        "topics": [
+          "analytics-advanced-metrics-sites"
+        ]
+      },
+      "source": {
+        "accessStatus": "unknown",
+        "authorityRole": "unknown",
+        "canonicalUrl": "https://steezanomics.com/lab/nba/defense-vs-position/",
+        "license": "Resource-specific terms apply; catalog inclusion grants no license.",
+        "methodologyWarnings": [
+          "Review the publisher methodology, access conditions, license, retrieval date, review date, and as-of meaning before use."
+        ],
+        "publisher": "Steezanomics NBA defense vs position"
+      },
+      "summary": "Public tables of box-score allowances to PG, SG, SF, PF and C per game, with games counted, through-dates, season and last-10/20/30 views; each game counts a player at his position on his club's ESPN depth chart for that game's date (the first chart on file for earlier games; his current position where no chart lists him), G/F-only players and players absent from current rosters count under All only, so historical position coverage is incomplete, and averages exclude games without a player at the position. The page also shows upcoming player-prop lines. Web reference only: credited quotation of published figures is permitted, with no API, download, bulk-extraction or redistribution grant.",
+      "title": "Steezanomics NBA defense vs position",
+      "visibility": "public"
+    },
+    {
+      "corrections": [],
+      "dates": {
+        "createdAt": "2026-11-27"
+      },
+      "editorialStatus": "published",
+      "evidenceStatus": "unreviewed",
+      "id": "awesome-nba-data:source:r-81ee6e35a68bb8e2",
+      "kind": "source",
+      "legacyIds": [],
+      "limitations": [
+        "Catalog inclusion is curation, not endorsement, permission, maintenance proof, or model fitness proof.",
+        "This record does not establish a dataset vintage, retrieval snapshot, license grant, or current availability."
+      ],
+      "projectId": "awesome-nba-data",
+      "provenance": {
+        "methodIds": [],
+        "sourceIds": []
+      },
+      "relationships": [],
+      "schemaVersion": "1.1",
+      "semantics": {
+        "domains": [
+          "sports"
+        ],
+        "entities": [],
+        "tags": [
+          "catalog-resource"
+        ],
+        "topics": [
+          "analytics-advanced-metrics-sites"
+        ]
+      },
+      "source": {
+        "accessStatus": "unknown",
+        "authorityRole": "unknown",
+        "canonicalUrl": "https://www.revenantresearch.com/rim/",
+        "license": "Resource-specific terms apply; catalog inclusion grants no license.",
+        "methodologyWarnings": [
+          "Review the publisher methodology, access conditions, license, retrieval date, review date, and as-of meaning before use."
+        ],
+        "publisher": "RIM (Roster Impact Model)"
+      },
+      "summary": "Free public NBA season forecast and game tracker: daily projected wins, playoff odds and game win chances modeled from multi-season player impact ratings and the injury report, public grading of each forecast, and play-by-play views of every game against the model's pregame projection; model code and data are not open, forecasts dated before November 22, 2026 were rebuilt after the games without injury reports, and accuracy has not been independently audited.",
+      "title": "RIM (Roster Impact Model)",
+      "visibility": "public"
+    },
+    {
+      "corrections": [],
+      "dates": {
         "createdAt": "2026-08-30"
       },
       "editorialStatus": "published",
@@ -1600,6 +1694,53 @@
       },
       "summary": "Provides free, keyless CSV and JSON of modeled NBA scores, margins and totals under the publisher's CC BY 4.0 attribution statement; fields can be null, updates are not a historical archive, and forecast accuracy and upstream data rights have not been independently qualified.",
       "title": "Bet Better NBA model outputs",
+      "visibility": "public"
+    },
+    {
+      "corrections": [],
+      "dates": {
+        "createdAt": "2026-12-03"
+      },
+      "editorialStatus": "published",
+      "evidenceStatus": "unreviewed",
+      "id": "awesome-nba-data:source:r-2a96c160020fe290",
+      "kind": "source",
+      "legacyIds": [],
+      "limitations": [
+        "Catalog inclusion is curation, not endorsement, permission, maintenance proof, or model fitness proof.",
+        "This record does not establish a dataset vintage, retrieval snapshot, license grant, or current availability."
+      ],
+      "projectId": "awesome-nba-data",
+      "provenance": {
+        "methodIds": [],
+        "sourceIds": []
+      },
+      "relationships": [],
+      "schemaVersion": "1.1",
+      "semantics": {
+        "domains": [
+          "sports"
+        ],
+        "entities": [],
+        "tags": [
+          "catalog-resource"
+        ],
+        "topics": [
+          "apis-open-data"
+        ]
+      },
+      "source": {
+        "accessStatus": "unknown",
+        "authorityRole": "unknown",
+        "canonicalUrl": "https://github.com/nightlydata-official/nba-analytics-open-data",
+        "license": "Resource-specific terms apply; catalog inclusion grants no license.",
+        "methodologyWarnings": [
+          "Review the publisher methodology, access conditions, license, retrieval date, review date, and as-of meaning before use."
+        ],
+        "publisher": "Hoops Nightly NBA analytics open data"
+      },
+      "summary": "Weekly CSV tables of derived NBA analytics (player on-off splits, estimated injury impact, defense against each position, rest-and-travel effects, season simulations, margin distributions, milestones) with a `datapackage.json` data dictionary; CC BY 4.0, mirrored on Hugging Face and Kaggle and archived monthly on Zenodo with a DOI; values are model outputs and aggregates from the publisher, not official NBA statistics, and each weekly refresh replaces the previous tables rather than keeping point-in-time snapshots in the repository.",
+      "title": "Hoops Nightly NBA analytics open data",
       "visibility": "public"
     },
     {
