@@ -72,7 +72,7 @@ git diff --check
 Every pull request runs `scripts/check_link_policy.py` on the links it adds or changes.
 The check works offline and never opens the links. It fails a pull request whose new
 links use anything other than plain HTTPS, hide their destination (IP addresses,
-punycode hosts, link shorteners), carry tracking, referral, affiliate, or promo
+punycode or percent-encoded hosts, backslashes, link shorteners), carry tracking, referral, affiliate, or promo
 parameters, point to sportsbook, betting, or prediction-market sites, or download an
 executable or script. It warns, for maintainer review, on links to code hosts,
 notebooks, or file downloads, on sign-up, login, pricing, or checkout pages, and on

@@ -24,7 +24,9 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import html
 import ipaddress
+import json
 import os
 from pathlib import Path
 import re
@@ -39,8 +41,12 @@ DEFAULT_FILES: Final[tuple[str, ...]] = (
     "catalog/resources.v1.json",
     "catalog/resource-index.config.json",
 )
-URL_RE: Final = re.compile(r"""https?://[^\s<>"'`)\]]+""", re.IGNORECASE)
-TRAILING_PUNCTUATION: Final = ".,;:!?"
+# Bare URLs end at whitespace, angle brackets, quotes, or backticks. Apostrophes and
+# parentheses are valid URL characters, so they are trimmed only when trailing.
+BARE_URL_RE: Final = re.compile(r"""https?://[^\s<>"`]+""", re.IGNORECASE)
+JSON_STRING_RE: Final = re.compile(r'"(?:[^"\\]|\\.)*"')
+MARKDOWN_ESCAPE_RE: Final = re.compile(r"\\([!-/:-@\[-`{-~])")
+TRAILING_PUNCTUATION: Final = ".,;:!?'*_~"
 
 SHORTENER_HOSTS: Final[frozenset[str]] = frozenset(
     {
@@ -84,8 +90,15 @@ TRACKING_PARAMS: Final[frozenset[str]] = frozenset(
 TRACKING_PREFIXES: Final[tuple[str, ...]] = ("utm_", "pk_", "mtm_")
 
 EXECUTABLE_SUFFIXES: Final[tuple[str, ...]] = (
-    ".apk", ".bat", ".bin", ".cmd", ".deb", ".dmg", ".exe", ".jar", ".msi", ".pkg",
-    ".ps1", ".rpm", ".scr", ".sh", ".vbs",
+    ".apk", ".appimage", ".bat", ".bin", ".cjs", ".cmd", ".command", ".deb", ".dmg",
+    ".exe", ".hta", ".jar", ".js", ".mjs", ".msi", ".pkg", ".pl", ".ps1", ".psm1",
+    ".py", ".rb", ".rpm", ".scr", ".sh", ".vbs", ".wsf",
+)
+# Source-view pages on these hosts show a file rather than download it; they get the
+# code-host warning instead of the download error.
+SOURCE_VIEW_RE: Final = re.compile(r"/(?:-/)?(?:blob|src)/")
+SOURCE_VIEW_HOSTS: Final[frozenset[str]] = frozenset(
+    {"github.com", "gitlab.com", "bitbucket.org", "codeberg.org"}
 )
 ARCHIVE_SUFFIXES: Final[tuple[str, ...]] = (
     ".7z", ".gz", ".ipynb", ".rar", ".tar", ".tgz", ".xz", ".zip",
@@ -117,16 +130,104 @@ class FoundUrl:
 
 
 def clean_url(raw: str) -> str:
-    url = raw.rstrip(TRAILING_PUNCTUATION)
-    # A JSON escape or Markdown title can trail the URL.
-    return url.split("\\", 1)[0]
+    """Trim prose punctuation and unbalanced closing brackets from a bare URL."""
+    url = raw
+    while url:
+        last = url[-1]
+        if last in TRAILING_PUNCTUATION:
+            url = url[:-1]
+        elif last == ")" and url.count(")") > url.count("("):
+            url = url[:-1]
+        elif last == "]" and url.count("]") > url.count("["):
+            url = url[:-1]
+        else:
+            break
+    return url
+
+
+def _bare_urls(text: str) -> list[str]:
+    return [url for url in (clean_url(m.group(0)) for m in BARE_URL_RE.finditer(text)) if url]
+
+
+def _markdown_destinations(line: str) -> tuple[list[str], str]:
+    """Return inline link destinations and the line with those links blanked out.
+
+    A destination runs to whitespace or to the closing parenthesis that balances the
+    opening one, so apostrophes and nested parentheses stay part of the URL.
+    """
+    destinations: list[str] = []
+    rest = list(line)
+    index = 0
+    while True:
+        start = line.find("](", index)
+        if start < 0:
+            break
+        cursor = start + 2
+        while cursor < len(line) and line[cursor] in " \t":
+            cursor += 1
+        if cursor < len(line) and line[cursor] == "<":
+            close = line.find(">", cursor + 1)
+            if close < 0:
+                index = cursor + 1
+                continue
+            destination = line[cursor + 1 : close]
+            stop = close + 1
+        else:
+            begin = cursor
+            depth = 0
+            while cursor < len(line):
+                char = line[cursor]
+                if char == "\\" and cursor + 1 < len(line):
+                    cursor += 2
+                    continue
+                if char.isspace():
+                    break
+                if char == "(":
+                    depth += 1
+                elif char == ")":
+                    if depth == 0:
+                        break
+                    depth -= 1
+                cursor += 1
+            destination = line[begin:cursor]
+            stop = cursor
+        destinations.append(MARKDOWN_ESCAPE_RE.sub(r"\1", destination))
+        for position in range(start, stop):
+            rest[position] = " "
+        index = max(stop, start + 2)
+    return destinations, "".join(rest)
+
+
+def _markdown_urls(line: str) -> list[str]:
+    # Readers follow the rendered link, so decode character references (&amp;) first.
+    destinations, rest = _markdown_destinations(html.unescape(line))
+    urls = [d for d in destinations if d.lower().startswith(("http://", "https://"))]
+    urls.extend(MARKDOWN_ESCAPE_RE.sub(r"\1", url) for url in _bare_urls(rest))
+    return urls
+
+
+def _json_urls(line: str) -> list[str]:
+    urls: list[str] = []
+    for match in JSON_STRING_RE.finditer(line):
+        try:
+            value = json.loads(match.group(0))
+        except json.JSONDecodeError:
+            value = match.group(0)[1:-1]
+        if value.lower().startswith(("http://", "https://")) and not any(
+            char.isspace() for char in value
+        ):
+            urls.append(value)
+        else:
+            urls.extend(_bare_urls(value))
+    return urls
 
 
 def extract_urls(path: str, text: str) -> list[FoundUrl]:
+    reader = _json_urls if path.lower().endswith(".json") else _markdown_urls
     found: list[FoundUrl] = []
     for line_number, line in enumerate(text.splitlines(), start=1):
-        for match in URL_RE.finditer(line):
-            found.append(FoundUrl(path, line_number, clean_url(match.group(0))))
+        for url in reader(line):
+            found.append(FoundUrl(path, line_number, url))
     return found
 
 
@@ -137,12 +238,29 @@ def _domain_matches(host: str, domains: Iterable[str]) -> str | None:
     return None
 
 
+def _looks_like_ip(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host.strip("[]"))
+    except ValueError:
+        pass
+    else:
+        return True
+    # Browsers also read shorthand IPv4 (127.1, 0x7f.1, 2130706433) as an address
+    # whenever the last label is numeric.
+    last = host.rsplit(".", 1)[-1]
+    return bool(re.fullmatch(r"[0-9]+|0x[0-9a-f]*", last))
+
+
 def check_url(found: FoundUrl) -> list[Finding]:
     findings: list[Finding] = []
 
     def add(level: str, message: str) -> None:
         findings.append(Finding(level, found.path, found.line, found.url, message))
 
+    if "\\" in found.url:
+        # Browsers read a backslash as a slash, so the visible host may not be the real one.
+        add("error", "remove backslashes from the URL")
+        return findings
     try:
         parts = urllib.parse.urlsplit(found.url)
         port = parts.port
@@ -151,6 +269,10 @@ def check_url(found: FoundUrl) -> list[Finding]:
         return findings
 
     host = (parts.hostname or "").lower().rstrip(".")
+    if "%" in host:
+        # Browsers decode %62it.ly to bit.ly; the policy needs the plain host.
+        add("error", "write the host without percent-encoding")
+        return findings
     if parts.scheme.lower() != "https":
         add("error", "use HTTPS")
     if parts.username or parts.password:
@@ -160,11 +282,7 @@ def check_url(found: FoundUrl) -> list[Finding]:
     if not host:
         add("error", "URL has no host")
         return findings
-    try:
-        ipaddress.ip_address(host.strip("[]"))
-    except ValueError:
-        pass
-    else:
+    if _looks_like_ip(host):
         add("error", "link to a named site, not an IP address")
     if "." not in host:
         add("error", "link to a public domain name")
@@ -184,7 +302,8 @@ def check_url(found: FoundUrl) -> list[Finding]:
             add("error", f"remove the tracking or referral parameter '{key}'")
 
     path = urllib.parse.unquote(parts.path).lower()
-    if path.endswith(EXECUTABLE_SUFFIXES):
+    source_view = host in SOURCE_VIEW_HOSTS and SOURCE_VIEW_RE.search(path)
+    if path.endswith(EXECUTABLE_SUFFIXES) and not source_view:
         add("error", "do not link directly to executable or script downloads")
     elif path.endswith(ARCHIVE_SUFFIXES):
         add("warning", "direct file download; prefer the landing or documentation page")
