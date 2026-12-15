@@ -11,6 +11,7 @@ validator and hosted workflow protect its structure without pretending to review
 python3 -m unittest discover -s tests -v
 python3 scripts/validate_readme.py README.md
 python3 scripts/build_resource_index.py --check
+python3 scripts/check_link_policy.py --base-ref origin/main
 ```
 
 The validation code uses only the Python standard library and supports Python 3.11 or newer.

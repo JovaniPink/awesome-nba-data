@@ -40,3 +40,13 @@ jobs:
 
       - name: Validate README catalog
         run: python scripts/validate_readme.py README.md
+
+      - name: Fetch pull request base for the link policy
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git fetch --no-tags --depth=1 origin "refs/heads/${BASE_REF}"
+
+      - name: Check new links against the link policy
+        if: github.event_name == 'pull_request'
+        run: python scripts/check_link_policy.py --base-ref FETCH_HEAD

@@ -63,8 +63,22 @@ python3 scripts/build_resource_index.py
 python3 -m unittest discover -s tests -v
 python3 scripts/validate_readme.py README.md
 python3 scripts/build_resource_index.py --check
+python3 scripts/check_link_policy.py --base-ref origin/main
 git diff --check
 ```
+
+### Link policy
+
+Every pull request runs `scripts/check_link_policy.py` on the links it adds or changes.
+The check works offline and never opens the links. It fails a pull request whose new
+links use anything other than plain HTTPS, hide their destination (IP addresses,
+punycode hosts, link shorteners), carry tracking, referral, affiliate, or promo
+parameters, point to sportsbook, betting, or prediction-market sites, or download an
+executable or script. It warns, for maintainer review, on links to code hosts,
+notebooks, or file downloads, on sign-up, login, pricing, or checkout pages, and on
+changes to workflows, scripts, tests, or repository settings files. Prefer the
+canonical article, dataset page, or documentation over a code repository, and disclose
+paid tiers, paid placement, referral income, and sportsbook links in the pull request.
 
 For a tooling-only change, regeneration should leave the index unchanged. Review the diff
 before committing; do not include downloaded datasets, private research, credentials,
