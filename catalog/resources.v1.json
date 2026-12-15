@@ -799,7 +799,7 @@
         ],
         "publisher": "Steezanomics NBA defense vs position"
       },
-      "summary": "Public tables of box-score allowances to PG, SG, SF, PF and C per game, with games counted, through-dates, season and last-10/20/30 views; each game counts a player at his position on his club's ESPN depth chart for that game's date (the first chart on file for earlier games; his current position where no chart lists him), G/F-only players and players absent from current rosters count under All only, so historical position coverage is incomplete, and averages exclude games without a player at the position. The page also shows upcoming player-prop lines. Web reference only: credited quotation of published figures is permitted, with no API, download, bulk-extraction or redistribution grant.",
+      "summary": "Public tables of box-score allowances to PG, SG, SF, PF and C per game, with games counted, through-dates, season and last-10/20/30 views; each game counts a player at his position on his club's ESPN depth chart for that game's date (the first chart on file for earlier games; his current position where no chart lists him), G/F-only players and players absent from current rosters count under All only, so historical position coverage is incomplete, and averages exclude games without a player at the position. The site is a player-prop betting research and picks service: the page shows upcoming prop lines and how often overs hit against each defense, carries a 19+ gambling notice, and links to its Picks and Results pages. Web reference only: credited quotation of published figures is permitted, with no API, download, bulk-extraction or redistribution grant.",
       "title": "Steezanomics NBA defense vs position",
       "visibility": "public"
     },
@@ -1081,7 +1081,7 @@
         ],
         "publisher": "Crafted NBA"
       },
-      "summary": "Player/team dashboards and meta-metrics (DARKO, DRIP, LEBRON, RAPTOR, CraftedPM), comparisons, and roles.",
+      "summary": "Advanced NBA stats gathered from around the web into player and team dashboards, comparisons, and a lineup builder; it also sells a Pro tier and posts daily against-the-spread picks.",
       "title": "Crafted NBA",
       "visibility": "public"
     },
@@ -1558,100 +1558,6 @@
     {
       "corrections": [],
       "dates": {
-        "createdAt": "2026-10-28"
-      },
-      "editorialStatus": "published",
-      "evidenceStatus": "unreviewed",
-      "id": "awesome-nba-data:source:r-430c852305d8b0f3",
-      "kind": "source",
-      "legacyIds": [],
-      "limitations": [
-        "Catalog inclusion is curation, not endorsement, permission, maintenance proof, or model fitness proof.",
-        "This record does not establish a dataset vintage, retrieval snapshot, license grant, or current availability."
-      ],
-      "projectId": "awesome-nba-data",
-      "provenance": {
-        "methodIds": [],
-        "sourceIds": []
-      },
-      "relationships": [],
-      "schemaVersion": "1.1",
-      "semantics": {
-        "domains": [
-          "sports"
-        ],
-        "entities": [],
-        "tags": [
-          "catalog-resource"
-        ],
-        "topics": [
-          "apis-open-data"
-        ]
-      },
-      "source": {
-        "accessStatus": "unknown",
-        "authorityRole": "unknown",
-        "canonicalUrl": "https://apify.com/publicrecords/sports-odds-api",
-        "license": "Resource-specific terms apply; catalog inclusion grants no license.",
-        "methodologyWarnings": [
-          "Review the publisher methodology, access conditions, license, retrieval date, review date, and as-of meaning before use."
-        ],
-        "publisher": "Sports Odds API (Apify)"
-      },
-      "summary": "Unofficial paid Apify Actor for point-in-time NBA sportsbook prices from public Kambi feeds; operator coverage varies, and full-board mode is limited to 12 operators per run. Requires an Apify account; historical analysis needs saved retrieval timestamps, each provider's terms apply, and authenticated output accuracy has not been independently qualified.",
-      "title": "Sports Odds API (Apify)",
-      "visibility": "public"
-    },
-    {
-      "corrections": [],
-      "dates": {
-        "createdAt": "2026-09-03"
-      },
-      "editorialStatus": "published",
-      "evidenceStatus": "unreviewed",
-      "id": "awesome-nba-data:source:r-ea4550fdf034a610",
-      "kind": "source",
-      "legacyIds": [],
-      "limitations": [
-        "Catalog inclusion is curation, not endorsement, permission, maintenance proof, or model fitness proof.",
-        "This record does not establish a dataset vintage, retrieval snapshot, license grant, or current availability."
-      ],
-      "projectId": "awesome-nba-data",
-      "provenance": {
-        "methodIds": [],
-        "sourceIds": []
-      },
-      "relationships": [],
-      "schemaVersion": "1.1",
-      "semantics": {
-        "domains": [
-          "sports"
-        ],
-        "entities": [],
-        "tags": [
-          "catalog-resource"
-        ],
-        "topics": [
-          "apis-open-data"
-        ]
-      },
-      "source": {
-        "accessStatus": "unknown",
-        "authorityRole": "unknown",
-        "canonicalUrl": "https://betbetter.world/predicted-scores/nba",
-        "license": "Resource-specific terms apply; catalog inclusion grants no license.",
-        "methodologyWarnings": [
-          "Review the publisher methodology, access conditions, license, retrieval date, review date, and as-of meaning before use."
-        ],
-        "publisher": "Bet Better NBA model outputs"
-      },
-      "summary": "Provides free, keyless CSV and JSON of modeled NBA scores, margins and totals under the publisher's CC BY 4.0 attribution statement; fields can be null, updates are not a historical archive, and forecast accuracy and upstream data rights have not been independently qualified.",
-      "title": "Bet Better NBA model outputs",
-      "visibility": "public"
-    },
-    {
-      "corrections": [],
-      "dates": {
         "createdAt": "2026-12-03"
       },
       "editorialStatus": "published",
@@ -1925,10 +1831,10 @@
         "methodologyWarnings": [
           "Review the publisher methodology, access conditions, license, retrieval date, review date, and as-of meaning before use."
         ],
-        "publisher": "The Athletic (NBA)"
+        "publisher": "The Athletic"
       },
-      "summary": "Reporting and analysis.",
-      "title": "The Athletic (NBA)",
+      "summary": "Reporting and analysis across leagues, including the NBA.",
+      "title": "The Athletic",
       "visibility": "public"
     },
     {
@@ -1974,7 +1880,7 @@
         ],
         "publisher": "Hoops Tonight"
       },
-      "summary": "Analytics, history, and film breakdowns.",
+      "summary": "Jason Timpf's show on the NBA's biggest games, storylines, and news.",
       "title": "Hoops Tonight",
       "visibility": "public"
     },
@@ -2220,53 +2126,6 @@
       },
       "editorialStatus": "published",
       "evidenceStatus": "unreviewed",
-      "id": "awesome-nba-data:source:r-974aada2cbc7193d",
-      "kind": "source",
-      "legacyIds": [],
-      "limitations": [
-        "Catalog inclusion is curation, not endorsement, permission, maintenance proof, or model fitness proof.",
-        "This record does not establish a dataset vintage, retrieval snapshot, license grant, or current availability."
-      ],
-      "projectId": "awesome-nba-data",
-      "provenance": {
-        "methodIds": [],
-        "sourceIds": []
-      },
-      "relationships": [],
-      "schemaVersion": "1.1",
-      "semantics": {
-        "domains": [
-          "sports"
-        ],
-        "entities": [],
-        "tags": [
-          "catalog-resource"
-        ],
-        "topics": [
-          "advanced-stats-explained"
-        ]
-      },
-      "source": {
-        "accessStatus": "unknown",
-        "authorityRole": "unknown",
-        "canonicalUrl": "https://en.wikipedia.org/wiki/Value_over_replacement_player",
-        "license": "Resource-specific terms apply; catalog inclusion grants no license.",
-        "methodologyWarnings": [
-          "Review the publisher methodology, access conditions, license, retrieval date, review date, and as-of meaning before use."
-        ],
-        "publisher": "VORP - Value Over Replacement Player"
-      },
-      "summary": "Overview of the box-score estimate of points contributed relative to a replacement player.",
-      "title": "VORP - Value Over Replacement Player",
-      "visibility": "public"
-    },
-    {
-      "corrections": [],
-      "dates": {
-        "createdAt": "2026-08-30"
-      },
-      "editorialStatus": "published",
-      "evidenceStatus": "unreviewed",
       "id": "awesome-nba-data:source:r-457a28b29d639279",
       "kind": "source",
       "legacyIds": [],
@@ -2303,7 +2162,7 @@
         ],
         "publisher": "BPM - Box Plus/Minus"
       },
-      "summary": "Basketball-Reference methodology for estimating player contribution per 100 possessions from box-score data.",
+      "summary": "Basketball-Reference methodology for estimating player contribution per 100 possessions from box-score data, including the VORP figure built on it.",
       "title": "BPM - Box Plus/Minus",
       "visibility": "public"
     },
