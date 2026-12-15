@@ -29,6 +29,10 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Pull requests check out a merge commit; its first parent is the base branch.
+          fetch-depth: 2
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
@@ -41,12 +45,17 @@ jobs:
       - name: Validate README catalog
         run: python scripts/validate_readme.py README.md
 
-      - name: Fetch pull request base for the link policy
+      # Run the base branch's copy of the link policy, so a pull request cannot switch
+      # the check off by editing the script. Edits to this workflow still need a
+      # maintainer's line-by-line review.
+      - name: Check new links with the base branch's link policy
         if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: git fetch --no-tags --depth=1 origin "refs/heads/${BASE_REF}"
-
-      - name: Check new links against the link policy
-        if: github.event_name == 'pull_request'
-        run: python scripts/check_link_policy.py --base-ref FETCH_HEAD
+        run: |
+          checker="$RUNNER_TEMP/check_link_policy.py"
+          if git cat-file -e HEAD^1:scripts/check_link_policy.py 2>/dev/null; then
+            git cat-file -p HEAD^1:scripts/check_link_policy.py > "$checker"
+          else
+            echo "::notice::The base branch has no link policy yet, so this run uses the pull request's copy."
+            cp scripts/check_link_policy.py "$checker"
+          fi
+          python -I "$checker" --root "$GITHUB_WORKSPACE" --base-ref HEAD^1

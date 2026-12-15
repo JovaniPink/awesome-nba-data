@@ -69,16 +69,20 @@ git diff --check
 
 ### Link policy
 
-Every pull request runs `scripts/check_link_policy.py` on the links it adds or changes.
-The check works offline and never opens the links. It fails a pull request whose new
-links use anything other than plain HTTPS, hide their destination (IP addresses,
-punycode or percent-encoded hosts, backslashes, link shorteners), carry tracking, referral, affiliate, or promo
+Every pull request runs `scripts/check_link_policy.py` on the links it adds or changes,
+using the copy on the main branch so a pull request cannot switch the check off. The
+check works offline and never opens the links. It reads Markdown links, reference
+links, `www.` autolinks, bare URLs, and HTML `href` and `src` attributes. It fails a
+pull request whose new links use anything other than full `https://` addresses, hide
+their destination (IP addresses, punycode or percent-encoded hosts, backslashes, link
+shorteners, redirect services), carry tracking, referral, affiliate, or promo
 parameters, point to sportsbook, betting, or prediction-market sites, or download an
-executable or script. It warns, for maintainer review, on links to code hosts,
-notebooks, or file downloads, on sign-up, login, pricing, or checkout pages, and on
-changes to workflows, scripts, tests, or repository settings files. Prefer the
-canonical article, dataset page, or documentation over a code repository, and disclose
-paid tiers, paid placement, referral income, and sportsbook links in the pull request.
+executable, installer, or script. It warns, for maintainer review, on links to code
+hosts, notebooks, or file downloads, on sign-up, login, pricing, or checkout pages, on
+links that carry another address, and on changes to workflows, scripts, tests, or
+repository settings files. Prefer the canonical article, dataset page, or
+documentation over a code repository, and disclose paid tiers, paid placement,
+referral income, and sportsbook links in the pull request.
 
 For a tooling-only change, regeneration should leave the index unchanged. Review the diff
 before committing; do not include downloaded datasets, private research, credentials,

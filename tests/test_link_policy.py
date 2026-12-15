@@ -3,6 +3,7 @@ from __future__ import annotations
 import unittest
 
 from scripts.check_link_policy import (
+    Finding,
     FoundUrl,
     check_texts,
     check_url,
@@ -166,6 +167,111 @@ class LinkPolicyTests(unittest.TestCase):
         )
         self.assertTrue(all(f.level == "warning" for f in findings))
 
+
+    def errors_in(self, text: str, path: str = "README.md") -> list[str]:
+        return [f.url for f in check_texts({path: text}, None) if f.level == "error"]
+
+    def test_escaped_parenthesis_does_not_hide_the_destination(self) -> None:
+        line = "- [Odds](https://example.com/x&#41;?ref=partner) - Data."
+        self.assertTrue(self.errors_in(line))
+
+    def test_angle_destination_cannot_swallow_a_following_link(self) -> None:
+        line = "- [](<x [rules](https://bit.ly/abc) <>) - Data."
+        self.assertTrue(self.errors_in(line))
+
+    def test_scheme_less_links_are_checked(self) -> None:
+        for text in (
+            "- www.draftkings.com - Odds.",
+            "[odds]: http:draftkings.com",
+            "[odds]: <https://bit.ly/abc>",
+            '<a href="//sportsbook.fanduel.com/">Odds</a>',
+            '<a href="javascript:alert(1)">x</a>',
+            '<a href="https://bit\n.ly/abc">x</a>',
+            '<img\n  src="https://192.0.2.1/p.png">',
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(self.errors_in(text))
+
+    def test_relative_anchor_and_mail_links_are_not_flagged(self) -> None:
+        for text in (
+            "- [Contributing](contributing.md) - Rules.",
+            "- [Top](#contents)",
+            "- [Mail](mailto:maintainers@example.com)",
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(check_texts({"README.md": text}, None), [])
+
+    def test_source_view_exception_is_anchored(self) -> None:
+        for url in (
+            "https://github.com/owner/blob/raw/main/tool.py",
+            "https://github.com/owner/repo/blob/main/tool.py?raw=true",
+            "https://github.com/owner/repo/releases/download/v1/blob/setup.exe",
+        ):
+            with self.subTest(url=url):
+                self.assertTrue(levels(url)["error"])
+
+    def test_download_suffix_tricks_are_caught(self) -> None:
+        for url in (
+            "https://example.com/setup.exe;v=1",
+            "https://example.com/setup.exe/",
+            "https://example.com/get?file=setup.exe",
+            "https://example.com/os.iso",
+            "https://example.com/macro.xlsm",
+        ):
+            with self.subTest(url=url):
+                self.assertTrue(levels(url)["error"])
+
+    def test_shortener_subdomains_and_redirectors_are_rejected(self) -> None:
+        for url in (
+            "https://www.tinyurl.com/abc",
+            "https://www.google.com/url?q=https://draftkings.com",
+            "https://www.google.co.uk/url?q=https://example.com",
+            "https://l.facebook.com/l.php?u=https://example.com",
+            "https://www.youtube.com/redirect?q=https://example.com",
+        ):
+            with self.subTest(url=url):
+                self.assertTrue(levels(url)["error"])
+
+    def test_more_tracking_parameters_and_fragments(self) -> None:
+        for url in (
+            "https://example.com/?gbraid=1",
+            "https://example.com/?wbraid=1",
+            "https://example.com/?ttclid=1",
+            "https://example.com/?twclid=1",
+            "https://example.com/?li_fat_id=1",
+            "https://example.com/?_gl=1",
+            "https://example.com/?cjevent=1",
+            "https://example.com/?awc=1",
+            "https://example.com/?irgwc=1",
+            "https://example.com/?clickref=1",
+            "https://example.com/?btag=1",
+            "https://example.com/page#utm_source=list",
+            "https://www.amzn.com/dp/B000?tag=someone-20",
+            "https://www.fanatics.com/nfl",
+            "https://betparx.com/",
+        ):
+            with self.subTest(url=url):
+                self.assertTrue(levels(url)["error"])
+
+    def test_sleeper_documentation_is_allowed(self) -> None:
+        self.assertEqual(levels("https://docs.sleeper.com/")["error"], [])
+        self.assertTrue(levels("https://sleeper.com/")["error"])
+
+    def test_line_numbers_ignore_form_feeds(self) -> None:
+        text = "intro\x0c still line one\n- [New](https://bit.ly/x) - Added.\n"
+        findings = check_texts({"README.md": text}, None)
+        self.assertEqual({f.line for f in findings}, {2})
+
+    def test_annotation_properties_are_escaped(self) -> None:
+        import contextlib
+        import io
+
+        from scripts.check_link_policy import report
+
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            report([Finding("error", "a,line=9:b.md", 1, "", "x")], github=True)
+        self.assertIn("file=a%2Cline=9%3Ab.md,line=1::x", buffer.getvalue())
 
 if __name__ == "__main__":
     unittest.main()
