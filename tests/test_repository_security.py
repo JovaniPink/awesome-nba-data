@@ -50,12 +50,12 @@ def _secret_matches(label: str, text: str) -> list[str]:
 HIDDEN_CHARACTERS = {
     **{chr(code): f"U+{code:04X} bidirectional control" for code in range(0x202A, 0x202F)},
     **{chr(code): f"U+{code:04X} bidirectional isolate" for code in range(0x2066, 0x206A)},
-    "​": "U+200B zero-width space",
-    "‌": "U+200C zero-width non-joiner",
-    "‍": "U+200D zero-width joiner",
-    "⁠": "U+2060 word joiner",
-    "﻿": "U+FEFF byte order mark",
-    "­": "U+00AD soft hyphen",
+    "\u200b": "U+200B zero-width space",
+    "\u200c": "U+200C zero-width non-joiner",
+    "\u200d": "U+200D zero-width joiner",
+    "\u2060": "U+2060 word joiner",
+    "\ufeff": "U+FEFF byte order mark",
+    "\u00ad": "U+00AD soft hyphen",
 }
 
 
