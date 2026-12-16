@@ -171,6 +171,76 @@ class LinkPolicyTests(unittest.TestCase):
     def errors_in(self, text: str, path: str = "README.md") -> list[str]:
         return [f.url for f in check_texts({path: text}, None) if f.level == "error"]
 
+    # Every link shape GitHub renders, crossed with every kind of bad destination.
+    BAD_DESTINATIONS = (
+        "https://bit.ly/abc",
+        "https://sportsbook.draftkings.com/",
+        "https://example.com/?utm_source=list",
+        "https://example.com/setup.exe",
+        "https://192.0.2.1/data",
+        "https://www.google.com/url?q=https://example.com",
+        "http://example.com/data",
+    )
+    GOOD_DESTINATIONS = (
+        "https://www.bls.gov/cps/",
+        "https://en.wikipedia.org/wiki/Elo_(rating)",
+        "https://example.org/search?q=workers&page=2",
+    )
+    LINK_SHAPES = (
+        "- [Source]({url}) - Data.",
+        "- [Source]( {url} ) - Data.",
+        "- [Source](<{url}>) - Data.",
+        "- ![Chart]({url})",
+        "[ref]: {url}",
+        "[ref]: <{url}> \"Title\"",
+        "See <{url}> for details.",
+        "See {url} for details.",
+        '<a href="{url}">Source</a>',
+        "<a href='{url}'>Source</a>",
+        '<img src="{url}" alt="chart">',
+        '<a\n  href="{url}">Source</a>',
+        "- [**Source**]({url}) - Data.",
+        "| Source | [link]({url}) |",
+    )
+
+    def test_every_link_shape_is_checked(self) -> None:
+        for shape in self.LINK_SHAPES:
+            for url in self.BAD_DESTINATIONS:
+                text = shape.format(url=url)
+                with self.subTest(text=text):
+                    self.assertTrue(self.errors_in(text))
+
+    def test_good_links_pass_in_every_shape(self) -> None:
+        for shape in self.LINK_SHAPES:
+            for url in self.GOOD_DESTINATIONS:
+                text = shape.format(url=url)
+                with self.subTest(text=text):
+                    self.assertEqual(self.errors_in(text), [])
+
+    def test_bad_links_in_json_strings_are_checked(self) -> None:
+        for url in self.BAD_DESTINATIONS:
+            for text in (
+                '{{"canonicalUrl": "{url}"}}'.format(url=url),
+                '{{"canonicalUrl": "{url}"}}'.format(url=url.replace("/", "\\/")),
+                '{{"summary": "See {url} today."}}'.format(url=url),
+            ):
+                with self.subTest(text=text):
+                    self.assertTrue(self.errors_in(text, "catalog/resources.v1.json"))
+
+    def test_obfuscated_destinations_are_caught(self) -> None:
+        for text in (
+            "- [Source](https://bit&#46;ly/abc) - Data.",
+            "- [Source](https://bit\\.ly/abc) - Data.",
+            "- [Source](HTTPS://BIT.LY/abc) - Data.",
+            "- [Source](https://bit.ly./abc) - Data.",
+            "- [Source](https://example.com/%2E%2E/setup.exe) - Data.",
+            "- [Source](https://example.com/?UTM_SOURCE=x) - Data.",
+            '<a href="&#104;ttps://bit.ly/abc">x</a>',
+            '<a href="https://example.com/?ref&#61;partner">x</a>',
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(self.errors_in(text))
+
     def test_escaped_parenthesis_does_not_hide_the_destination(self) -> None:
         line = "- [Odds](https://example.com/x&#41;?ref=partner) - Data."
         self.assertTrue(self.errors_in(line))
