@@ -8,6 +8,7 @@ Every README link (58) was opened once on 2026-12-15 and checked for liveness, r
 - Removed Bet Better NBA model outputs: the site footer links to an affiliate disclosure, partners and "Best Betting Sites", offers line shopping across sportsbooks, and sells a Pro plan from $14.99 a week.
 - Removed the Wikipedia VORP link: the article covers baseball VORP only. The BPM entry now notes the VORP figure Basketball-Reference builds on it.
 - Steezanomics NBA defense vs position: the description now says the site is a player-prop betting research and picks service (overs hit rates, 19+ gambling notice, Picks and Results pages).
+- Removed Steezanomics NBA defense vs position on 2026-12-16: the maintainer decided not to list a player-prop betting research and picks service.
 - Crafted NBA: the homepage no longer lists DARKO, DRIP, LEBRON, RAPTOR or CraftedPM; it leads with stats dashboards and a lineup builder, sells a $7-a-month Pro tier and posts daily against-the-spread picks.
 - The Athletic: the YouTube channel covers all leagues, so "(NBA)" was dropped from the name.
 - Hoops Tonight: the channel is Jason Timpf's games, storylines and news show, not film breakdowns.
