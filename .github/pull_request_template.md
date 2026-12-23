@@ -23,6 +23,13 @@ assistance, or say none. Identify adapted material and its license/permission.
 - [ ] I ran the checks in contributing.md, or explained below which checks I need help with.
 - [ ] I included no credentials, private records, downloaded datasets, or unrelated changes.
 
+## Link vetting
+
+- [ ] Each new link goes to the canonical public page (article, dataset page, or documentation), not a code repository, notebook, or file download, unless that repository is itself the data source.
+- [ ] No new link uses a shortener or redirect, or carries tracking, referral, affiliate, or promo parameters.
+- [ ] I disclosed whether the publisher sells access or placement, earns referral or affiliate income, or links to sportsbook or betting sites.
+- [ ] The license or reuse terms are stated on the linked page, and I linked where.
+
 ## Validation or help needed
 
 List results, or tell us what you could not run. New contributors can ask for help.
