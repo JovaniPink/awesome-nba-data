@@ -900,6 +900,53 @@
     {
       "corrections": [],
       "dates": {
+        "createdAt": "2026-12-17"
+      },
+      "editorialStatus": "published",
+      "evidenceStatus": "unreviewed",
+      "id": "awesome-nba-data:source:r-7770d6731149f01c",
+      "kind": "source",
+      "legacyIds": [],
+      "limitations": [
+        "Catalog inclusion is curation, not endorsement, permission, maintenance proof, or model fitness proof.",
+        "This record does not establish a dataset vintage, retrieval snapshot, license grant, or current availability."
+      ],
+      "projectId": "awesome-nba-data",
+      "provenance": {
+        "methodIds": [],
+        "sourceIds": []
+      },
+      "relationships": [],
+      "schemaVersion": "1.1",
+      "semantics": {
+        "domains": [
+          "sports"
+        ],
+        "entities": [],
+        "tags": [
+          "catalog-resource"
+        ],
+        "topics": [
+          "analytics-advanced-metrics-sites"
+        ]
+      },
+      "source": {
+        "accessStatus": "unknown",
+        "authorityRole": "unknown",
+        "canonicalUrl": "https://lazyedge.net/results/nba",
+        "license": "Resource-specific terms apply; catalog inclusion grants no license.",
+        "methodologyWarnings": [
+          "Review the publisher methodology, access conditions, license, retrieval date, review date, and as-of meaning before use."
+        ],
+        "publisher": "LazyEdge NBA model record"
+      },
+      "summary": "Public grading of LazyEdge's model-generated NBA win probabilities, listing each game's last pregame forecast, the market favorite and the final score, with CSV and JSON downloads; the site also shows the model's projected margins, totals and player prop projections beside Kalshi and Polymarket prices before and during games, a read-only MCP server opens one NBA game a day without an account, and other access is paid. Model code and data are not open, no license for reuse of its numbers is stated, and accuracy has not been independently audited.",
+      "title": "LazyEdge NBA model record",
+      "visibility": "public"
+    },
+    {
+      "corrections": [],
+      "dates": {
         "createdAt": "2026-10-20"
       },
       "editorialStatus": "published",
