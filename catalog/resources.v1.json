@@ -1605,6 +1605,53 @@
     {
       "corrections": [],
       "dates": {
+        "createdAt": "2026-12-25"
+      },
+      "editorialStatus": "published",
+      "evidenceStatus": "unreviewed",
+      "id": "awesome-nba-data:source:r-47b8eb419a3693ef",
+      "kind": "source",
+      "legacyIds": [],
+      "limitations": [
+        "Catalog inclusion is curation, not endorsement, permission, maintenance proof, or model fitness proof.",
+        "This record does not establish a dataset vintage, retrieval snapshot, license grant, or current availability."
+      ],
+      "projectId": "awesome-nba-data",
+      "provenance": {
+        "methodIds": [],
+        "sourceIds": []
+      },
+      "relationships": [],
+      "schemaVersion": "1.1",
+      "semantics": {
+        "domains": [
+          "sports"
+        ],
+        "entities": [],
+        "tags": [
+          "catalog-resource"
+        ],
+        "topics": [
+          "apis-open-data"
+        ]
+      },
+      "source": {
+        "accessStatus": "unknown",
+        "authorityRole": "unknown",
+        "canonicalUrl": "https://sportscore.com/developers/",
+        "license": "Resource-specific terms apply; catalog inclusion grants no license.",
+        "methodologyWarnings": [
+          "Review the publisher methodology, access conditions, license, retrieval date, review date, and as-of meaning before use."
+        ],
+        "publisher": "SportScore API"
+      },
+      "summary": "Free REST API with no key (CORS-open JSON, OpenAPI spec) for NBA fixtures and results, live scores, match detail, conference standings and per-game player and team stat leaders, alongside other basketball leagues, football, cricket and tennis; about 10,000 requests a day per IP with no SLA, the free tier requires a visible \"Powered by SportScore\" link on pages that show the data, bulk redistribution is barred, and values are normalized from third-party upstream providers rather than an official NBA source.",
+      "title": "SportScore API",
+      "visibility": "public"
+    },
+    {
+      "corrections": [],
+      "dates": {
         "createdAt": "2026-12-03"
       },
       "editorialStatus": "published",
