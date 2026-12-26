@@ -1,6 +1,6 @@
 """Offline HTTP scenarios exercise urllib redirects and audit classifications."""
 
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from email.message import Message
 import io
 import json
@@ -316,6 +316,54 @@ class LinkAuditTests(unittest.TestCase):
                 path.write_text(json.dumps({"resources": resources}))
                 with self.assertRaises(ValueError):
                     audit.load_catalog(path)
+
+    def test_catalog_rejects_malformed_types_missing_project_id_and_symlinks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "catalog.json"
+            out = root / "report.json"
+            for payload in (
+                "[]",
+                "{corrupt",
+                json.dumps({"projectId": "test", "resources": [{"id": "1", "source": {"canonicalUrl": 123}}]}),
+                json.dumps({"projectId": "test", "resources": [{"id": "", "source": {"canonicalUrl": URL}}]}),
+                json.dumps({"projectId": "test", "resources": [{"id": "1", "source": None}]}),
+                json.dumps({"projectId": "test", "resources": [{"id": "1", "source": {"canonicalUrl": "https://@example.com/"}}]}),
+                json.dumps({"resources": [RESOURCE]}),
+            ):
+                with self.subTest(payload=payload):
+                    path.write_text(payload, encoding="utf-8")
+                    stderr = io.StringIO()
+                    with redirect_stderr(stderr):
+                        self.assertEqual(
+                            audit.main(["--catalog", str(path), "--output", str(out)]), 1
+                        )
+                    self.assertIn("Audit failed:", stderr.getvalue())
+
+            path.write_text(json.dumps({"projectId": "test", "resources": [RESOURCE]}), encoding="utf-8")
+            victim = root / "victim.json"
+            victim.write_text("keep-me", encoding="utf-8")
+            sym_out = root / "sym_out.json"
+            sym_out.symlink_to(victim)
+            stderr = io.StringIO()
+            with redirect_stderr(stderr):
+                self.assertEqual(audit.main(["--catalog", str(path), "--output", str(sym_out)]), 1)
+            self.assertEqual(victim.read_text(encoding="utf-8"), "keep-me")
+            self.assertIn("symlink", stderr.getvalue())
+
+            sym_cat = root / "sym_cat.json"
+            sym_cat.symlink_to(path)
+            stderr2 = io.StringIO()
+            with redirect_stderr(stderr2):
+                self.assertEqual(audit.main(["--catalog", str(sym_cat), "--output", str(out)]), 1)
+            self.assertIn("symlink", stderr2.getvalue())
+
+    def test_supervisor_ignores_non_object_json_worker_events(self):
+        with tempfile.TemporaryDirectory() as directory:
+            worker = Path(directory) / "worker.py"
+            worker.write_text("import sys; sys.stdin.read(); print('123'); print('[]')\n", encoding="utf-8")
+            result = audit._supervise_resource(RESOURCE, [sys.executable, "-I", str(worker)], 3)
+            self.assertEqual(result["classification"], "worker-error")
 
 
 if __name__ == "__main__":

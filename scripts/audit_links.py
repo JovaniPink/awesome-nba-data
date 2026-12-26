@@ -350,11 +350,18 @@ def _supervise_resource(resource: dict, command: list[str], deadline_seconds: fl
             event = json.loads(line)
         except (ValueError, TypeError):
             continue  # A killed process may leave one incomplete final line.
-        if event.get("type") == "attempt":
+        if not isinstance(event, dict):
+            continue
+        event_type = event.get("type")
+        if event_type == "attempt" and isinstance(event.get("attempt"), dict):
             attempts.append(event["attempt"])
-        elif event.get("type") == "phase":
+        elif (
+            event_type == "phase"
+            and isinstance(event.get("phase"), str)
+            and isinstance(event.get("method"), str)
+        ):
             phase, method = event["phase"], event["method"]
-        elif event.get("type") == "result":
+        elif event_type == "result" and isinstance(event.get("result"), dict):
             result = event["result"]
     if not expired and process.returncode == 0 and result is not None:
         return result
@@ -380,19 +387,40 @@ def audit_resource(resource: dict) -> dict:
 
 
 def load_catalog(path: Path) -> dict:
+    if path.is_symlink():
+        raise ValueError("Input catalog must not be a symlink")
     catalog = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(catalog, dict):
+        raise ValueError("Catalog must be a JSON object")
     resources = catalog["resources"]
     if not isinstance(resources, list) or not resources:
         raise ValueError("Catalog must contain a nonempty resources list")
     identifiers = set()
     for resource in resources:
+        if not isinstance(resource, dict):
+            raise ValueError("Each catalog resource must be a JSON object")
         identifier = resource["id"]
-        url = urllib.parse.urlsplit(resource["source"]["canonicalUrl"])
-        if not isinstance(identifier, str) or identifier in identifiers:
+        source = resource["source"]
+        if not isinstance(source, dict):
+            raise ValueError("Resource source must be a JSON object")
+        raw_url = source["canonicalUrl"]
+        if not isinstance(identifier, str) or not identifier.strip() or identifier in identifiers:
             raise ValueError("Resource identifiers must be unique strings")
-        if url.scheme != "https" or not url.hostname or url.username or url.password:
+        if not isinstance(raw_url, str) or not raw_url.strip():
+            raise ValueError("Canonical URLs must be HTTPS without credentials")
+        url = urllib.parse.urlsplit(raw_url)
+        if (
+            url.scheme != "https"
+            or not url.hostname
+            or url.username is not None
+            or url.password is not None
+            or "@" in url.netloc
+        ):
             raise ValueError("Canonical URLs must be HTTPS without credentials")
         identifiers.add(identifier)
+    project_id = catalog.get("projectId")
+    if not isinstance(project_id, str) or not project_id.strip():
+        raise ValueError("Catalog must contain a nonempty projectId string")
     return catalog
 
 
@@ -409,6 +437,10 @@ def main(argv=None) -> int:
     )
     args = parser.parse_args(argv)
     try:
+        if args.catalog.is_symlink():
+            raise ValueError("Input catalog must not be a symlink")
+        if args.output.is_symlink():
+            raise ValueError("Output report path must not be a symlink")
         if args.output.resolve() == args.catalog.resolve():
             raise ValueError("Report must not overwrite its input catalog")
         catalog = load_catalog(args.catalog)

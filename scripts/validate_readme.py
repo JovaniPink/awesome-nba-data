@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import argparse
 import csv
+from datetime import date
 import io
 import re
 import sys
+import urllib.parse
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final, TypeAlias
@@ -94,6 +96,72 @@ def _non_ascii_code_points(text: str) -> tuple[str, ...]:
     )
 
 
+def _section_slug(heading: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", heading.lower()).strip("-")
+
+
+def _normalized_url(url: str) -> str:
+    parts = urllib.parse.urlsplit(url)
+    host = (parts.hostname or "").lower().rstrip(".")
+    if host.startswith("www."):
+        host = host[4:]
+    path = re.sub(r"/index\.html?$", "", parts.path.rstrip("/")).rstrip("/") or "/"
+    return f"{host}{path}?{parts.query}"
+
+
+def _is_valid_https_url(url: str) -> bool:
+    if any(ord(char) <= 0x20 or ord(char) >= 0x7F for char in url):
+        return False
+    try:
+        parts = urllib.parse.urlsplit(url)
+        port = parts.port
+    except ValueError:
+        return False
+    host = (parts.hostname or "").lower().rstrip(".")
+    return bool(
+        parts.scheme == "https"
+        and host
+        and "." in host
+        and "" not in host.split(".")
+        and parts.username is None
+        and parts.password is None
+        and "@" not in parts.netloc
+        and "%" not in parts.netloc
+        and "\\" not in parts.netloc
+        and port in (None, 443)
+    )
+
+
+def _is_valid_iso_date(value: str) -> bool:
+    if not AUDIT_DATE_RE.fullmatch(value):
+        return False
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
+
+def _check_repo_file(repository_root: Path, relative_path: str) -> str | None:
+    rel = Path(relative_path)
+    if rel.is_absolute() or ".." in rel.parts:
+        return "escapes repository root"
+    current = repository_root
+    for part in rel.parts:
+        current = current / part
+        if current.is_symlink():
+            return "must not use a symlink"
+    root_resolved = repository_root.resolve()
+    try:
+        resolved = current.resolve()
+    except OSError:
+        return "points to missing file"
+    if not resolved.is_relative_to(root_resolved):
+        return "escapes repository root"
+    if not current.is_file():
+        return "points to missing file"
+    return None
+
+
 def validate_document(text: str, repository_root: Path) -> ValidationResult:
     errors: list[str] = []
     lines = text.splitlines()
@@ -124,6 +192,29 @@ def validate_document(text: str, repository_root: Path) -> ValidationResult:
     if duplicates:
         errors.append(f"duplicate level-two sections: {', '.join(duplicates)}")
 
+    seen_anchors: dict[str, str] = {}
+    seen_slugs: dict[str, str] = {}
+    for title in section_titles:
+        anchor = github_anchor(title)
+        if not anchor:
+            errors.append(f"level-two section produces empty anchor: {title!r}")
+        elif anchor in seen_anchors and seen_anchors[anchor] != title:
+            errors.append(
+                f"duplicate section anchor '#{anchor}' for '{seen_anchors[anchor]}' and '{title}'"
+            )
+        else:
+            seen_anchors.setdefault(anchor, title)
+        if title != "Contents" and title not in EXCLUDED_CONTENTS_SECTIONS:
+            slug = _section_slug(title)
+            if not slug:
+                errors.append(f"catalog section produces empty topic slug: {title!r}")
+            elif slug in seen_slugs and seen_slugs[slug] != title:
+                errors.append(
+                    f"duplicate section slug '{slug}' for '{seen_slugs[slug]}' and '{title}'"
+                )
+            else:
+                seen_slugs.setdefault(slug, title)
+
     contents_entries: list[ContentsEntry] = []
     if sections and sections[0][0] == "Contents":
         contents_start = sections[0][1]
@@ -152,6 +243,7 @@ def validate_document(text: str, repository_root: Path) -> ValidationResult:
 
     resource_count = 0
     seen_urls: dict[str, int] = {}
+    seen_normalized_urls: dict[str, int] = {}
     for line_number, line in enumerate(lines, start=1):
         match = RESOURCE_ENTRY_RE.fullmatch(line)
         if not match:
@@ -167,6 +259,8 @@ def validate_document(text: str, repository_root: Path) -> ValidationResult:
         description = match.group(3)
         if not url.startswith("https://"):
             errors.append(f"line {line_number}: resource URL must use HTTPS: {url}")
+        elif not _is_valid_https_url(url):
+            errors.append(f"line {line_number}: invalid resource URL: {url}")
         if url in seen_urls:
             errors.append(
                 f"line {line_number}: duplicate resource URL first used on line {seen_urls[url]}: "
@@ -174,6 +268,15 @@ def validate_document(text: str, repository_root: Path) -> ValidationResult:
             )
         else:
             seen_urls[url] = line_number
+            if _is_valid_https_url(url):
+                norm = _normalized_url(url)
+                if norm in seen_normalized_urls:
+                    errors.append(
+                        f"line {line_number}: duplicate normalized resource URL first used on line "
+                        f"{seen_normalized_urls[norm]}: {url}"
+                    )
+                else:
+                    seen_normalized_urls[norm] = line_number
         if not description:
             errors.append(f"line {line_number}: resource entry must include a description")
             continue
@@ -189,11 +292,16 @@ def validate_document(text: str, repository_root: Path) -> ValidationResult:
         if target.startswith(("https://", "http://", "mailto:", "#")):
             continue
         path = target.split("#", 1)[0]
-        if path and not (repository_root / path).is_file():
-            errors.append(f"relative link for '{label}' points to missing file: {path}")
+        if path:
+            problem = _check_repo_file(repository_root, path)
+            if problem is not None:
+                errors.append(f"relative link for '{label}' {problem}: {path}")
 
     for required_file in REQUIRED_FILES:
-        if not (repository_root / required_file).is_file():
+        problem = _check_repo_file(repository_root, required_file)
+        if problem == "must not use a symlink":
+            errors.append(f"required repository file must not be a symlink: {required_file}")
+        elif problem is not None:
             errors.append(f"required repository file is missing: {required_file}")
 
     return ValidationResult(
@@ -220,16 +328,31 @@ def validate_source_audit(readme_text: str, audit_text: str) -> tuple[str, ...]:
 
     audited: dict[str, str] = {}
     for row_number, row in enumerate(reader, start=2):
+        if None in row:
+            errors.append(
+                f"source audit row {row_number}: unexpected extra tab-separated columns"
+            )
+        if any(row.get(column) is None for column in AUDIT_COLUMNS):
+            errors.append(
+                f"source audit row {row_number}: expected {len(AUDIT_COLUMNS)} tab-separated columns"
+            )
+            continue
         url = row["url"].strip()
         name = row["name"].strip()
+        if not name:
+            errors.append(f"source audit row {row_number}: name must not be empty")
         if not url.startswith("https://"):
             errors.append(f"source audit row {row_number}: URL must use HTTPS: {url}")
+        elif not _is_valid_https_url(url):
+            errors.append(f"source audit row {row_number}: invalid URL: {url}")
         if url in audited:
             errors.append(f"source audit row {row_number}: duplicate URL: {url}")
-        audited[url] = name
-        if not AUDIT_DATE_RE.fullmatch(row["reviewed_at"].strip()):
+        else:
+            audited[url] = name
+        reviewed_at = row["reviewed_at"].strip()
+        if not _is_valid_iso_date(reviewed_at):
             errors.append(
-                f"source audit row {row_number}: reviewed_at must use YYYY-MM-DD"
+                f"source audit row {row_number}: reviewed_at must be a valid YYYY-MM-DD calendar date"
             )
         for field in ("category", "authority", "access", "result", "note"):
             if not row[field].strip():
@@ -252,16 +375,41 @@ def validate_source_audit(readme_text: str, audit_text: str) -> tuple[str, ...]:
 
 
 def validate_readme(readme_path: Path) -> ValidationResult:
-    text = readme_path.read_text(encoding="utf-8")
-    result = validate_document(text, readme_path.parent)
-    audit_path = readme_path.parent / "docs" / "source-audit.tsv"
-    audit_errors: tuple[str, ...]
-    if audit_path.is_file():
-        audit_errors = validate_source_audit(
-            text, audit_path.read_text(encoding="utf-8")
+    if readme_path.is_symlink():
+        return ValidationResult(
+            errors=(f"README path must not be a symlink: {readme_path}",),
+            resource_count=0,
+            contents_count=0,
         )
-    else:
+    if not readme_path.is_file():
+        return ValidationResult(
+            errors=(f"README file is missing or not a regular file: {readme_path}",),
+            resource_count=0,
+            contents_count=0,
+        )
+    try:
+        text = readme_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        return ValidationResult(
+            errors=(f"could not read {readme_path}: {error}",),
+            resource_count=0,
+            contents_count=0,
+        )
+    result = validate_document(text, readme_path.parent)
+    audit_problem = _check_repo_file(readme_path.parent, "docs/source-audit.tsv")
+    audit_errors: tuple[str, ...]
+    if audit_problem == "must not use a symlink":
+        audit_errors = ("required source audit must not use a symlink: docs/source-audit.tsv",)
+    elif audit_problem is not None:
         audit_errors = ("required source audit is missing: docs/source-audit.tsv",)
+    else:
+        audit_path = readme_path.parent / "docs" / "source-audit.tsv"
+        try:
+            audit_text = audit_path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            audit_errors = (f"could not read docs/source-audit.tsv: {error}",)
+        else:
+            audit_errors = validate_source_audit(text, audit_text)
     return ValidationResult(
         errors=result.errors + audit_errors,
         resource_count=result.resource_count,

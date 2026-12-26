@@ -9,6 +9,7 @@ from scripts.validate_readme import (
     RESOURCE_ENTRY_RE,
     github_anchor,
     validate_document,
+    validate_readme,
     validate_source_audit,
 )
 
@@ -310,6 +311,118 @@ class DocumentValidationTests(unittest.TestCase):
 
         self.assertTrue(any("missing README URLs" in error for error in errors))
         self.assertTrue(any("non-catalog URLs" in error for error in errors))
+
+    def test_source_audit_rejects_truncated_extra_columns_and_invalid_calendar_dates(self) -> None:
+        header = "name\turl\tcategory\tauthority\taccess\tresult\treviewed_at\tnote\n"
+        truncated = header + "Example\thttps://example.com/\tOfficial & League Data\n"
+        truncated_errors = validate_source_audit(VALID_README, truncated)
+        self.assertTrue(any("expected 8 tab-separated columns" in error for error in truncated_errors))
+
+        extra_col = (
+            header
+            + "Example\thttps://example.com/\tOfficial & League Data\tprimary\tpublic\t200\t2026-08-13\tnote\textra\n"
+        )
+        extra_errors = validate_source_audit(VALID_README, extra_col)
+        self.assertTrue(any("unexpected extra tab-separated columns" in error for error in extra_errors))
+
+        for bad_date in ("2026-02-30", "2026-99-99", "not-a-date"):
+            with self.subTest(bad_date=bad_date):
+                bad_tsv = (
+                    header
+                    + f"Example\thttps://example.com/\tOfficial & League Data\tprimary\tpublic\t200\t{bad_date}\tnote\n"
+                )
+                date_errors = validate_source_audit(VALID_README, bad_tsv)
+                self.assertTrue(any("valid YYYY-MM-DD calendar date" in error for error in date_errors))
+
+        bad_name_and_url = (
+            header
+            + "\thttps://\tOfficial & League Data\tprimary\tpublic\t200\t2026-08-13\tnote\n"
+        )
+        name_url_errors = validate_source_audit(VALID_README, bad_name_and_url)
+        self.assertTrue(any("name must not be empty" in error for error in name_url_errors))
+        self.assertTrue(any("invalid URL" in error for error in name_url_errors))
+
+    def test_rejects_traversal_and_symlink_relative_links_and_required_files(self) -> None:
+        with tempfile.TemporaryDirectory() as outside_dir:
+            outside = Path(outside_dir) / "outside.md"
+            outside.write_text("outside", encoding="utf-8")
+            (self.root / "escape.md").symlink_to(outside)
+            (self.root / "LICENSE").unlink()
+            (self.root / "LICENSE").symlink_to(outside)
+            invalid = (
+                VALID_README
+                + "\n[Escape](escape.md)\n"
+                + "[Traversal](../outside.md)\n"
+                + "[Absolute](/etc/hosts)\n"
+            )
+
+            result = validate_document(invalid, self.root)
+
+            self.assertTrue(any("must not use a symlink" in error for error in result.errors))
+            self.assertTrue(any("escapes repository root" in error for error in result.errors))
+            self.assertTrue(
+                any("required repository file must not be a symlink: LICENSE" in error for error in result.errors)
+            )
+
+    def test_validate_readme_handles_symlink_missing_and_symlink_audit_cleanly(self) -> None:
+        missing = validate_readme(self.root / "MISSING.md")
+        self.assertTrue(any("missing or not a regular file" in error for error in missing.errors))
+
+        bad_utf8 = self.root / "BAD.md"
+        bad_utf8.write_bytes(b"\xff\xfe")
+        utf8_result = validate_readme(bad_utf8)
+        self.assertTrue(any("could not read" in error for error in utf8_result.errors))
+
+        readme_path = self.root / "README.md"
+        readme_path.write_text(VALID_README, encoding="utf-8")
+        sym_readme = self.root / "SYM.md"
+        sym_readme.symlink_to(readme_path)
+        sym_result = validate_readme(sym_readme)
+        self.assertTrue(any("must not be a symlink" in error for error in sym_result.errors))
+
+        with tempfile.TemporaryDirectory() as outside_dir:
+            outside_audit = Path(outside_dir) / "audit.tsv"
+            outside_audit.write_text(
+                "name\turl\tcategory\tauthority\taccess\tresult\treviewed_at\tnote\n",
+                encoding="utf-8",
+            )
+            docs_dir = self.root / "docs"
+            docs_dir.mkdir()
+            (docs_dir / "source-audit.tsv").symlink_to(outside_audit)
+            audit_sym_result = validate_readme(readme_path)
+            self.assertTrue(
+                any("required source audit must not use a symlink" in error for error in audit_sym_result.errors)
+            )
+
+    def test_rejects_duplicate_anchors_empty_slugs_normalized_duplicates_and_bad_urls(self) -> None:
+        invalid = (
+            "# Awesome Test [![Awesome](https://awesome.re/badge.svg)](https://awesome.re)\n\n"
+            "Catalog structure reviewed: August 2026.\n\n"
+            "## Contents\n\n"
+            "- [Data & Stats](#data--stats)\n"
+            "- [Data  Stats](#data--stats)\n"
+            "- [---](#---)\n\n"
+            "## Data & Stats\n\n"
+            "- [First](https://www.Example.com/data/) - First source.\n"
+            "- [Second](https://example.com/data) - Second spelling.\n"
+            "- [Third](https://example.com/data/index.html) - Index spelling.\n"
+            "- [Empty](https:///path) - Missing host.\n"
+            "- [Creds](https://user:pass@example.com/) - Has credentials.\n"
+            "- [Port](https://example.com:8443/api) - Nonstandard port.\n\n"
+            "## Data  Stats\n\n"
+            "## ---\n"
+        )
+
+        result = validate_document(invalid, self.root)
+
+        self.assertTrue(any("duplicate section anchor" in error for error in result.errors))
+        self.assertTrue(any("empty topic slug" in error for error in result.errors))
+        self.assertEqual(
+            sum(1 for error in result.errors if "duplicate normalized resource URL" in error), 2
+        )
+        self.assertGreaterEqual(
+            sum(1 for error in result.errors if "invalid resource URL" in error), 3
+        )
 
 
 class ReleaseSourceContractTests(unittest.TestCase):

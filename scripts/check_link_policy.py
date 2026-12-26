@@ -60,6 +60,12 @@ REFERENCE_DEFINITION_RE: Final = re.compile(
     r"""^ {0,3}\[(?:[^\]\\]|\\.)+\]:[ \t]*(<[^<>\n]*>|\S+)"""
 )
 JSON_STRING_RE: Final = re.compile(r'"(?:[^"\\]|\\.)*"')
+JSON_URL_LIKE_RE: Final = re.compile(
+    r"^\s*(?:https?://|//|(?:javascript|data|vbscript|file|ftp):)", re.IGNORECASE
+)
+RESERVED_PRIVATE_DOMAINS: Final[frozenset[str]] = frozenset(
+    {"home.arpa", "internal", "local", "localdomain", "localhost"}
+)
 MARKDOWN_ESCAPE_RE: Final = re.compile(r"\\([!-/:-@\[-`{-~])")
 SCHEME_RE: Final = re.compile(r"^([A-Za-z][A-Za-z0-9+.-]*):")
 TRAILING_PUNCTUATION: Final = ".,;:!?'*_~"
@@ -299,9 +305,7 @@ def _json_urls(line: str) -> list[str]:
             value = match.group(0)[1:-1]
         if not isinstance(value, str):
             continue
-        if value.lower().startswith(("http://", "https://")) and not any(
-            char.isspace() for char in value
-        ):
+        if JSON_URL_LIKE_RE.match(value):
             urls.append(value)
         else:
             urls.extend(_bare_urls(value))
@@ -424,7 +428,7 @@ def check_url(found: FoundUrl) -> list[Finding]:
         return findings
     if _looks_like_ip(host):
         add("error", "link to a named site, not an IP address")
-    if "." not in host:
+    if "." not in host or "" in host.split(".") or _domain_matches(host, RESERVED_PRIVATE_DOMAINS):
         add("error", "link to a public domain name")
     if not host.isascii() or any(label.startswith("xn--") for label in host.split(".")):
         add("error", "internationalized (punycode) hosts need manual review; use the canonical ASCII domain")
@@ -438,11 +442,12 @@ def check_url(found: FoundUrl) -> list[Finding]:
         add("error", f"sportsbook or betting sites are not listed ({gambling})")
 
     query_pairs = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
-    fragment_pairs = (
-        urllib.parse.parse_qsl(parts.fragment, keep_blank_values=True)
-        if "=" in parts.fragment
-        else []
-    )
+    fragment_pairs = [
+        pair
+        for source in parts.fragment.split("?")
+        if "=" in source
+        for pair in urllib.parse.parse_qsl(source, keep_blank_values=True)
+    ]
     for key, _value in query_pairs + fragment_pairs:
         name = key.lower()
         if name in TRACKING_PARAMS or name.startswith(TRACKING_PREFIXES) or (
@@ -561,6 +566,29 @@ def report(findings: list[Finding], github: bool) -> None:
             print(f"{finding.path}:{finding.line}: {finding.level}: {finding.message}{subject}")
 
 
+def _resolve_repo_input(root: Path, name: str) -> Path:
+    rel = Path(name)
+    if rel.is_absolute() or ".." in rel.parts:
+        raise ValueError(f"path escapes repository root: {name}")
+    current = root
+    for part in rel.parts:
+        current = current / part
+        if current.is_symlink():
+            raise ValueError(f"refusing symlink input: {name}")
+    resolved = current.resolve()
+    if not resolved.is_relative_to(root):
+        raise ValueError(f"path escapes repository root: {name}")
+    if current.exists() and not current.is_file():
+        raise ValueError(f"path is not a regular file: {name}")
+    return current
+
+
+def _verify_base_ref(root: Path, base_ref: str) -> None:
+    result = _git(root, "rev-parse", "--verify", "--quiet", f"{base_ref}^{{commit}}")
+    if result.returncode != 0:
+        raise ValueError(f"unknown or unresolvable --base-ref: {base_ref}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("files", nargs="*", default=list(DEFAULT_FILES))
@@ -575,17 +603,22 @@ def main(argv: list[str] | None = None) -> int:
         help="Repository to check (default: the repository that holds this script).",
     )
     args = parser.parse_args(argv)
-    root = args.root.resolve()
+    try:
+        root = args.root.resolve()
+        files = {}
+        for name in args.files:
+            file_path = _resolve_repo_input(root, name)
+            files[name] = file_path.read_text(encoding="utf-8") if file_path.exists() else ""
 
-    files = {}
-    for name in args.files:
-        file_path = root / name
-        files[name] = file_path.read_text(encoding="utf-8") if file_path.exists() else ""
-
-    base_files = _read_base(root, args.base_ref, args.files) if args.base_ref else None
-    findings = check_texts(files, base_files)
-    if args.base_ref:
-        findings.extend(sensitive_changes(changed_paths(root, args.base_ref)))
+        if args.base_ref:
+            _verify_base_ref(root, args.base_ref)
+        base_files = _read_base(root, args.base_ref, args.files) if args.base_ref else None
+        findings = check_texts(files, base_files)
+        if args.base_ref:
+            findings.extend(sensitive_changes(changed_paths(root, args.base_ref)))
+    except (OSError, ValueError, UnicodeError) as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
 
     report(findings, github=os.environ.get("GITHUB_ACTIONS") == "true")
     errors = sum(1 for finding in findings if finding.level == "error")

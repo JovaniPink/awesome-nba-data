@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from contextlib import redirect_stderr, redirect_stdout
+import io
+from pathlib import Path
+import tempfile
 import unittest
 
 from scripts.check_link_policy import (
@@ -8,6 +12,7 @@ from scripts.check_link_policy import (
     check_texts,
     check_url,
     extract_urls,
+    main as check_link_policy_main,
     sensitive_changes,
 )
 
@@ -342,6 +347,85 @@ class LinkPolicyTests(unittest.TestCase):
         with contextlib.redirect_stdout(buffer):
             report([Finding("error", "a,line=9:b.md", 1, "", "x")], github=True)
         self.assertIn("file=a%2Cline=9%3Ab.md,line=1::x", buffer.getvalue())
+
+    def test_rejects_private_domain_suffixes_empty_labels_and_fragment_query_tracking(self) -> None:
+        for url in (
+            "https://evil.localhost/",
+            "https://printer.local/",
+            "https://metadata.google.internal/",
+            "https://router.home.arpa/",
+            "https://host.localdomain/",
+            "https://example..com/",
+            "https://.example.com/",
+            "https://example.com/page#?utm_source=list",
+            "https://example.com/page#/route?ref=partner",
+            "https://example.com/page#section?foo?utm_source=list",
+        ):
+            with self.subTest(url=url):
+                self.assertTrue(levels(url)["error"])
+
+        self.assertEqual(
+            levels("https://example.com/page#?utm_source=list&ref=partner")["error"],
+            [
+                "remove the tracking or referral parameter 'utm_source'",
+                "remove the tracking or referral parameter 'ref'",
+            ],
+        )
+        self.assertEqual(
+            levels("https://example.com/page#/route?a=1&utm_source=list")["error"],
+            ["remove the tracking or referral parameter 'utm_source'"],
+        )
+        self.assertEqual(
+            levels("https://example.com/page#section?foo?utm_source=list")["error"],
+            ["remove the tracking or referral parameter 'utm_source'"],
+        )
+
+    def test_catches_non_http_and_control_char_urls_in_json(self) -> None:
+        for text in (
+            '{"canonicalUrl": "javascript:alert(1)"}',
+            '{"canonicalUrl": "//draftkings.com/"}',
+            '{"canonicalUrl": "https://example.com/\\t?ref=partner"}',
+        ):
+            with self.subTest(text=text):
+                self.assertTrue(self.errors_in(text, "catalog/resources.v1.json"))
+
+    def test_cli_rejects_symlink_traversal_directory_and_invalid_base_ref(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            outside = base / "outside.md"
+            outside.write_text("https://bit.ly/leaked-secret\n", encoding="utf-8")
+            repo = base / "repo"
+            repo.mkdir()
+            (repo / "README.md").symlink_to(outside)
+            (repo / "subdir").mkdir()
+
+            stdout = io.StringIO()
+            stderr = io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                rc = check_link_policy_main(["--root", str(repo), "README.md"])
+            self.assertEqual(rc, 1)
+            self.assertNotIn("leaked-secret", stdout.getvalue())
+            self.assertIn("symlink", stderr.getvalue())
+
+            stderr2 = io.StringIO()
+            with redirect_stderr(stderr2):
+                rc2 = check_link_policy_main(["--root", str(repo), "../outside.md"])
+            self.assertEqual(rc2, 1)
+            self.assertIn("escapes repository root", stderr2.getvalue())
+
+            stderr3 = io.StringIO()
+            with redirect_stderr(stderr3):
+                rc3 = check_link_policy_main(["--root", str(repo), "subdir"])
+            self.assertEqual(rc3, 1)
+            self.assertIn("not a regular file", stderr3.getvalue())
+
+            stderr4 = io.StringIO()
+            with redirect_stderr(stderr4):
+                rc4 = check_link_policy_main(
+                    ["--root", str(Path(__file__).resolve().parents[1]), "--base-ref", "nonexistent-ref-xyz"]
+                )
+            self.assertEqual(rc4, 1)
+            self.assertIn("unresolvable --base-ref", stderr4.getvalue())
 
 if __name__ == "__main__":
     unittest.main()
